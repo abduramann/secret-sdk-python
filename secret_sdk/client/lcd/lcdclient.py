@@ -56,15 +56,6 @@ default_fees = {
 default_gas_prices = Coins.from_data([{"amount": 0.25, "denom": "uscrt"}])
 default_gas_adjustment = 1
 
-mainnet_chain_ids = {"secret-2", "secret-3", "secret-4"}
-
-# mainnetConsensusIoPubKey = bytes.fromhex(
-#   "083b1a03661211d5a4cc8d39a77795795862f7730645573b2bcc2c1920c53c04"
-# )
-mainnetConsensusIoPubKey = bytes.fromhex(
-    "efdfbee583877e6d12c219695030a5bfb72e0a3abdc416655aa4a30c95a4446f"
-)  # == base64.b64decode("79++5YOHfm0SwhlpUDClv7cuCjq9xBZlWqSjDJWkRG8=")
-
 REQUEST_CONFIG = {
     "GET_TIMEOUT": 30,
     "POST_TIMEOUT": 30,
@@ -77,6 +68,7 @@ class AsyncLCDClient:
         self,
         url: str,
         chain_id: Optional[str] = None,
+        encryption_seed: Optional[bytes] = None,
         gas_prices: Optional[Coins.Input] = default_gas_prices,
         gas_adjustment: Optional[Numeric.Input] = default_gas_adjustment,
         custom_fees: Optional[dict] = default_fees,
@@ -117,11 +109,8 @@ class AsyncLCDClient:
         self.tx = AsyncTxAPI(self)
         self.registration = AsyncRegistrationAPI(self)
 
-        if self.chain_id in mainnet_chain_ids:
-            consensus_io_pub_key = mainnetConsensusIoPubKey
-        else:
-            consensus_io_pub_key = RegistrationAPI(self).consensus_io_pub_key()
-        self.encrypt_utils = EncryptionUtils(consensus_io_pub_key)
+        consensus_io_pub_key = RegistrationAPI(self).consensus_io_pub_key()
+        self.encrypt_utils = EncryptionUtils(consensus_io_pub_key, encryption_seed)
 
     def wallet(self, key: Key) -> AsyncWallet:
         """Creates a :class:`AsyncWallet` object from a key.
@@ -273,6 +262,7 @@ class LCDClient(AsyncLCDClient):
         self,
         url: str,
         chain_id: str = None,
+        encryption_seed: Optional[bytes] = None,
         gas_prices: Optional[Coins.Input] = default_gas_prices,
         gas_adjustment: Optional[Numeric.Input] = default_gas_adjustment,
         custom_fees: Optional[dict] = default_fees,
@@ -282,6 +272,7 @@ class LCDClient(AsyncLCDClient):
         super().__init__(
             url,
             chain_id,
+            encryption_seed,
             gas_prices,
             gas_adjustment,
             custom_fees,
@@ -306,11 +297,8 @@ class LCDClient(AsyncLCDClient):
         self.tx = TxAPI(self)
         self.registration = RegistrationAPI(self)
 
-        if self.chain_id in mainnet_chain_ids:
-            consensus_io_pub_key = mainnetConsensusIoPubKey
-        else:
-            consensus_io_pub_key = self.registration.consensus_io_pub_key()
-        self.encrypt_utils = EncryptionUtils(consensus_io_pub_key)
+        consensus_io_pub_key = self.registration.consensus_io_pub_key()
+        self.encrypt_utils = EncryptionUtils(consensus_io_pub_key, encryption_seed)
 
     async def __aenter__(self):
         raise NotImplementedError(
